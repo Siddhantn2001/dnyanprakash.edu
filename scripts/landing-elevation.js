@@ -72,10 +72,13 @@
       label.setAttribute('aria-hidden', 'true');
       label.textContent = num;
 
+      // Inside the eyebrow itself, so the number always shares its left edge.
+      // Anchored to the eyebrow's parent it ignored that parent's padding and
+      // sat against the screen edge wherever the parent was .container-main.
       const eyebrow = section.querySelector('.section-eyebrow') || section.querySelector('h2.section-title');
-      if (eyebrow && !eyebrow.parentElement.querySelector('.section-number')) {
-        eyebrow.parentElement.style.position = 'relative';
-        eyebrow.parentElement.insertBefore(label, eyebrow);
+      if (eyebrow && !eyebrow.querySelector('.section-number')) {
+        if (getComputedStyle(eyebrow).position === 'static') eyebrow.style.position = 'relative';
+        eyebrow.insertBefore(label, eyebrow.firstChild);
       }
     });
   }

@@ -751,6 +751,20 @@
       background: var(--color-bg-alt);
     }
     .story-track { will-change: auto; }
+    /* Scroll-driven travel (scripts/story-stack.js adds .is-sda and sets the
+       inset, range and --story-max): the browser moves the track in step
+       with the scroll instead of a script chasing scroll events. */
+    @media (prefers-reduced-motion: no-preference) {
+      .story-scroll.is-sda { view-timeline-name: --story; view-timeline-axis: block; }
+      .story-scroll.is-sda .story-track {
+        animation: story-travel linear both;
+        animation-timeline: --story;
+      }
+    }
+    @keyframes story-travel {
+      from { transform: translate3d(0, 0, 0); }
+      to   { transform: translate3d(0, var(--story-max, 0px), 0); }
+    }
     .story-track .story-slide {
       margin: 0;
       aspect-ratio: 4 / 3;         /* same width and ratio as the frame */

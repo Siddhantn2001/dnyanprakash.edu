@@ -24,11 +24,16 @@
    container, and the heading stays pinned above the frame. The reader gets
    headline, then the filmstrip, then the prose.
 
-   WHY JS AND NOT animation-timeline
-   Scroll-driven CSS animations would say this in a few lines, but Safari
-   shipped them too recently for an audience largely on older phones and
-   iPads. So: one passive scroll listener, rAF-throttled, writing a single
-   transform. will-change is raised only while a section is near the fold.
+   SCROLL-DRIVEN WHERE THE BROWSER CAN, SCRIPT WHERE IT CANNOT
+   A script that moves the track from scroll events runs a frame or more
+   behind the page on a phone, where scrolling happens on its own thread:
+   the photographs stutter against the page like low-frame-rate video.
+   Where the browser supports scroll-driven animations (Safari 26+, current
+   Chrome), the track is a CSS animation on a view timeline of
+   .story-scroll, so the browser moves it in step with the scroll. This
+   script then only measures: it publishes the inset, the range and the
+   distance (cache()). Older browsers keep the original path: one passive
+   scroll listener, rAF-throttled, writing a single transform.
    ========================================================================= */
 (function () {
   'use strict';
@@ -46,6 +51,9 @@
 
   var reduceMotion = window.matchMedia &&
     window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var SCROLL_DRIVEN = !reduceMotion && !!(window.CSS && CSS.supports &&
+    CSS.supports('view-timeline-name', '--story') &&
+    CSS.supports('animation-range', 'exit-crossing 0px exit-crossing 1px'));
 
   function picture(photo, index, stackIndex) {
     var stem = DIR + photo.base;
@@ -175,6 +183,17 @@
          set from that below. Side by side keeps its original pacing. */
       t.travel = t.h - t.pinH - (stacked ? 0 : t.pinTop);
       t.last   = null;                                        // force a rewrite
+
+      if (SCROLL_DRIVEN) {
+        /* The timeline's top edge is moved down to where the pin holds, so
+           exit-crossing 0 is the moment the pin sticks, whatever the
+           viewport height (which a phone's toolbars keep changing). */
+        t.scroll.style.setProperty('view-timeline-inset', t.pinTop + 'px 0px');
+        t.track.style.setProperty('--story-max', -t.max + 'px');
+        t.track.style.setProperty('animation-range',
+          'exit-crossing 0px exit-crossing ' + Math.max(1, Math.round(t.travel)) + 'px');
+        if (!t.sda) { t.track.style.transform = ''; t.scroll.classList.add('is-sda'); t.sda = true; }
+      }
     }
   }
 
@@ -184,9 +203,21 @@
     for (var i = 0; i < tracks.length; i++) {
       var t = tracks[i];
       if (t.travel <= 0 || t.max <= 0) continue;
-
       var top = t.top - y;                 // what getBoundingClientRect would say
       var bottom = top + t.h;
+
+      /* Fetch and decode a section's photographs as it approaches. A slide
+         clipped by the frame never counts as near the viewport, so lazy
+         loading alone would start each photo as it slid into view and
+         decode it mid-scroll: a visible hitch. */
+      if (!t.eager && top < vh * 2.5 && bottom > -vh) {
+        Array.prototype.forEach.call(t.track.querySelectorAll('img'), function (img) {
+          img.loading = 'eager';
+          if (img.decode) img.decode().catch(function () {});
+        });
+        t.eager = true;
+      }
+      if (SCROLL_DRIVEN) continue;          // the browser moves the track
 
       if (bottom < -vh || top > vh * 2) {
         if (t.lifted) { t.track.style.willChange = 'auto'; t.lifted = false; }
