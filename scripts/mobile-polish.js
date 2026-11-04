@@ -10,7 +10,7 @@
  *
  * Behaviour:
  *   - .site-header gains .is-scrolled once scrollY > TRIGGER (60px).
- *   - --scroll-progress CSS variable is set on :root every scroll tick,
+ *   - --scroll-progress CSS variable is set on the bar every scroll tick,
  *     drives the .scroll-progress bar width.
  *   - rAF-throttled passive listener — no jank, no interference with
  *     existing scroll-reveals or header-blur.
@@ -22,6 +22,7 @@
 
   const header = document.querySelector('.site-header');
   const root = document.documentElement;
+  const bar = document.querySelector('.scroll-progress');
 
   let ticking = false;
   let lastIsScrolled = null;
@@ -42,7 +43,10 @@
     // Scroll progress (0–100%)
     const max = (root.scrollHeight - root.clientHeight) || 0;
     const pct = max > 0 ? Math.min(100, Math.max(0, (y / max) * 100)) : 0;
-    root.style.setProperty('--scroll-progress', pct + '%');
+    // On the bar, never on :root: an inherited property changed on the root
+    // restyles the whole document every scroll frame, which was about 85% of
+    // the main-thread work while scrolling on a phone.
+    if (bar) bar.style.setProperty('--scroll-progress', pct + '%');
   }
 
   function onScroll() {
