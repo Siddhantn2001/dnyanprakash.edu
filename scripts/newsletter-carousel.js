@@ -5,6 +5,17 @@
   // Dates for 80 and 81 marked TBD — patch once owner confirms publication months.
   const NEWSLETTER_ISSUES = [
     {
+      number: '८३',
+      numberEn: '83',
+      dateMr: 'नोव्हेंबर २०२६',
+      dateEn: 'November 2026',
+      coverWebp: 'images/newsletters/issue-83-cover.webp',
+      coverWebp2x: 'images/newsletters/issue-83-cover@2x.webp',
+      coverJpg: 'images/newsletters/issue-83-cover.jpg',
+      pdfPath: 'pdfs/newsletters/issue-83.pdf',
+      originalPath: null   // web-quality file only; the download link hides
+    },
+    {
       number: '८२',
       numberEn: '82',
       dateMr: 'मे २०२६',
@@ -140,9 +151,12 @@
       pdfTarget.href = issue.pdfPath;
     }
     if (originalTarget) {
-      originalTarget.href = issue.originalPath;
-      originalTarget.textContent =
-        'Download print-quality original (' + issue.originalSizeMb + 'MB) ↓';
+      originalTarget.parentElement.hidden = !issue.originalPath;
+      if (issue.originalPath) {
+        originalTarget.href = issue.originalPath;
+        originalTarget.textContent =
+          'Download print-quality original (' + issue.originalSizeMb + 'MB) ↓';
+      }
     }
 
     // Hairline cue under active fades in after settling (after the
