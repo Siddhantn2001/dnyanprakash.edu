@@ -1260,6 +1260,22 @@
     @media (min-width: 1024px) {
       .article-aside { position: sticky; top: 96px; }
     }
+    .aside-founder { margin: 0; }
+    .aside-founder-photo {
+      display: block; width: 100%; height: auto; aspect-ratio: 2 / 3;
+      object-fit: cover; background: var(--color-bg-alt);
+    }
+    .aside-founder figcaption { margin-top: 14px; }
+    .aside-founder-name {
+      display: block; font-family: var(--font-display); font-size: 22px;
+      line-height: 1.25; color: var(--color-text-primary);
+    }
+    .aside-founder-role {
+      display: block; margin-top: 6px; font-family: var(--font-sans);
+      font-size: 12px; line-height: 1.6; letter-spacing: 0.14em;
+      text-transform: uppercase; color: var(--color-text-muted);
+    }
+    @media (max-width: 1023px) { .aside-founder { max-width: 360px; } }
     .aside-pullquote {
       border-left: 3px solid var(--color-primary);
       padding: 4px 0 4px 20px;
@@ -1716,6 +1732,16 @@
           </div>
 
           <aside class="article-aside" aria-label="Related information">
+            <figure class="aside-founder">
+              <picture>
+                <source type="image/webp" srcset="../images/founder-satish-narhare-640.webp 640w, ../images/founder-satish-narhare-960.webp 960w, ../images/founder-satish-narhare-1280.webp 1280w" sizes="(min-width: 1024px) 320px, 360px">
+                <img class="aside-founder-photo" src="../images/founder-satish-narhare-640.jpg" srcset="../images/founder-satish-narhare-640.jpg 640w, ../images/founder-satish-narhare-960.jpg 960w, ../images/founder-satish-narhare-1280.jpg 1280w" sizes="(min-width: 1024px) 320px, 360px" width="640" height="960" alt="Mr. Satish Narhare, Founder and Chairman, Namdev Ashram Institute of Education" loading="lazy" decoding="async">
+              </picture>
+              <figcaption>
+                <span class="aside-founder-name">Mr. Satish Narhare</span>
+                <span class="aside-founder-role">Founder &amp; Chairman, Namdev Ashram Institute of Education</span>
+              </figcaption>
+            </figure>
             <blockquote class="aside-pullquote">
               &ldquo;A school known, above all else, for the teachers who dare to experiment.&rdquo;
               <cite>From the article</cite>
