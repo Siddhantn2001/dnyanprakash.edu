@@ -275,7 +275,12 @@
   var touching = false, animating = false, animTimer = 0, lastY = window.scrollY, releasedAt = 0;
   var gate = null;
 
-  function stopY(t, k) { return t.top - t.pinTop + k * t.travel / (t.n - 1); }
+  /* Whole pixels, and always inside the held range: a stop half a pixel
+     before the pin sticks shifts the frame by that half pixel. */
+  function stopY(t, k) {
+    var v = t.top - t.pinTop + k * t.travel / (t.n - 1);
+    return k === 0 ? Math.ceil(v) : (k === t.n - 1 ? Math.floor(v) : Math.round(v));
+  }
   function heldTrack(y) {
     for (var i = 0; i < tracks.length; i++) {
       var t = tracks[i];
@@ -283,11 +288,21 @@
     }
     return null;
   }
+  /* INSTANT, never smooth. While a section is held nothing on screen but
+     the photograph depends on the exact scroll position, so a jump is
+     invisible; a smooth page scroll under the sticky pin made the frame
+     shudder on iPhones, which reposition sticky elements a frame late
+     during a scripted scroll. The photograph's own 450ms transition is the
+     only motion. 'instant' also overrides html { scroll-behavior: smooth }. */
+  function jump(y) {
+    try { window.scrollTo({ top: y, left: 0, behavior: 'instant' }); }
+    catch (e) { window.scrollTo(0, y); }
+  }
   function goTo(y) {
     animating = true;
     clearTimeout(animTimer);
-    window.scrollTo({ top: Math.round(y), behavior: 'smooth' });
-    animTimer = setTimeout(function () { animating = false; }, 650);
+    jump(Math.round(y));
+    animTimer = setTimeout(function () { animating = false; }, 200);
   }
 
   function onTouchStart(e) {
@@ -334,11 +349,11 @@
   function park(y) {
     var root = document.documentElement;
     root.style.overflowY = 'hidden';
-    window.scrollTo(0, y);
+    jump(y);
     clearTimeout(parking);
     parking = setTimeout(function () {
       root.style.overflowY = '';
-      window.scrollTo(0, y);
+      jump(y);
       lastY = y;
     }, 80);
   }

@@ -822,6 +822,7 @@
          track moves between whole photographs with a short transition. */
       .story-scroll .story-track {
         transition: transform 450ms cubic-bezier(0.2, 0.8, 0.2, 1);
+        will-change: transform;    /* its own layer: slides without repainting */
       }
       .story-count {
         position: absolute; right: 12px; bottom: 12px; z-index: 1;
