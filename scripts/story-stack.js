@@ -123,6 +123,13 @@
     mount.textContent = '';
     mount.appendChild(frame);
 
+    /* Stacked: where am I, 1 / 5. */
+    var count = document.createElement('div');
+    count.className = 'story-count';
+    count.setAttribute('aria-hidden', 'true');
+    count.textContent = '1 / ' + list.length;
+    mount.appendChild(count);
+
     var scroll = mount.closest('[data-story-scroll]');
     if (!scroll) return;
     /* Pace is per image, not per section: a section with six photographs gets
@@ -136,7 +143,8 @@
     scroll.parentNode.insertBefore(tail, scroll.nextSibling);
 
     tracks.push({ scroll: scroll, frame: frame, track: track, body: body, tail: tail,
-                  home: body ? body.parentNode : null });
+                  home: body ? body.parentNode : null, count: count,
+                  n: list.length, idx: -1 });
   });
 
   if (!tracks.length) return;
@@ -184,7 +192,12 @@
       t.travel = t.h - t.pinH - (stacked ? 0 : t.pinTop);
       t.last   = null;                                        // force a rewrite
 
-      if (SCROLL_DRIVEN) {
+      if (stacked) {
+        /* Stepped: one stop per photograph, the track jumps between them. */
+        if (t.sda) { t.scroll.classList.remove('is-sda'); t.sda = false; }
+        t.track.style.animationRange = '';
+        t.idx = -1;
+      } else if (SCROLL_DRIVEN) {
         /* The timeline's top edge is moved down to where the pin holds, so
            exit-crossing 0 is the moment the pin sticks, whatever the
            viewport height (which a phone's toolbars keep changing). */
@@ -217,6 +230,18 @@
         });
         t.eager = true;
       }
+      if (stacked) {
+        /* Stepped: whole photographs only. */
+        var q = (t.pinTop - top) / t.travel;
+        q = q < 0 ? 0 : (q > 1 ? 1 : q);
+        var idx = Math.round(q * (t.n - 1));
+        if (idx !== t.idx) {
+          t.idx = idx;
+          t.track.style.transform = 'translate3d(0,' + (-(idx * t.max / (t.n - 1))).toFixed(2) + 'px,0)';
+          t.count.textContent = (idx + 1) + ' / ' + t.n;
+        }
+        continue;
+      }
       if (SCROLL_DRIVEN) continue;          // the browser moves the track
 
       if (bottom < -vh || top > vh * 2) {
@@ -236,7 +261,111 @@
     }
   }
 
+  /* ---------- stacked: one photograph per swipe ----------
+     While a section is held, a swipe anywhere on the screen does not scroll
+     the page; it becomes one smooth scroll to the next (or previous)
+     photograph's position. At the last photograph a downward swipe, and at
+     the first an upward one, is left alone, so the page carries on.
+
+     The decision is made on the FIRST touchmove of the gesture: once a
+     phone has started scrolling natively, cancelling later moves does
+     nothing. Momentum from a swipe made outside the section (the page
+     coasting in from above or below) is caught where it crosses the
+     section's first or last stop and parked there. */
+  var touching = false, animating = false, animTimer = 0, lastY = window.scrollY, releasedAt = 0;
+  var gate = null;
+
+  function stopY(t, k) { return t.top - t.pinTop + k * t.travel / (t.n - 1); }
+  function heldTrack(y) {
+    for (var i = 0; i < tracks.length; i++) {
+      var t = tracks[i];
+      if (t.n > 1 && t.travel > 0 && y >= stopY(t, 0) - 2 && y <= stopY(t, t.n - 1) + 2) return t;
+    }
+    return null;
+  }
+  function goTo(y) {
+    animating = true;
+    clearTimeout(animTimer);
+    window.scrollTo({ top: Math.round(y), behavior: 'smooth' });
+    animTimer = setTimeout(function () { animating = false; }, 650);
+  }
+
+  function onTouchStart(e) {
+    touching = true;
+    gate = null;
+    if (!stacked || e.touches.length !== 1) return;
+    var t = heldTrack(window.scrollY);
+    if (!t) return;
+    gate = { t: t, y0: e.touches[0].clientY, decided: false, block: false, stepped: false, dir: 0, idx: 0 };
+  }
+  function onTouchMove(e) {
+    var g = gate;
+    if (!g) return;
+    var dy = g.y0 - e.touches[0].clientY;          // positive: scrolling down
+    if (!g.decided) {
+      if (dy === 0) return;
+      g.decided = true;
+      g.dir = dy > 0 ? 1 : -1;
+      var t = g.t, step = t.travel / (t.n - 1);
+      g.idx = Math.max(0, Math.min(t.n - 1, Math.round((window.scrollY - stopY(t, 0)) / step)));
+      g.block = !(g.dir > 0 && g.idx >= t.n - 1) && !(g.dir < 0 && g.idx <= 0);
+    }
+    if (!g.block) return;
+    if (e.cancelable) e.preventDefault();
+    if (!g.stepped && Math.abs(dy) > 24) {
+      g.stepped = true;
+      goTo(stopY(g.t, g.idx + g.dir));
+    }
+  }
+  function onTouchEnd() {
+    touching = false;
+    releasedAt = Date.now();
+    gate = null;
+  }
+
+  /* Momentum (finger lifted, no step animating) stops at the first
+     photograph position it crosses, in either direction: coasting in from
+     outside a section, or carrying on after a swipe that began above it. */
+  /* scrollTo alone does not end a fling in Chrome: it carries on from the
+     new position. Taking the page's scrollability away for a moment does,
+     on every engine; the sticky pin is unaffected (the viewport is still
+     the scroller). */
+  var parking = 0;
+  function park(y) {
+    var root = document.documentElement;
+    root.style.overflowY = 'hidden';
+    window.scrollTo(0, y);
+    clearTimeout(parking);
+    parking = setTimeout(function () {
+      root.style.overflowY = '';
+      window.scrollTo(0, y);
+      lastY = y;
+    }, 80);
+  }
+
+  function catchEntry(y) {
+    /* Only momentum: the few seconds after a finger leaves the screen. A
+       link to an anchor, the back button restoring a position, or any other
+       programmatic jump is never caught. */
+    if (!stacked || touching || animating || Date.now() - releasedAt > 2500) { lastY = y; return; }
+    for (var i = 0; i < tracks.length; i++) {
+      var t = tracks[i];
+      if (t.n < 2 || t.travel <= 0) continue;
+      for (var k = 0; k < t.n; k++) {
+        var s = stopY(t, k);
+        if ((lastY < s - 2 && y > s + 2) || (lastY > s + 2 && y < s - 2)) {
+          y = Math.round(s);
+          park(y);
+          lastY = y;
+          return;
+        }
+      }
+    }
+    lastY = y;
+  }
+
   function onScroll() {
+    catchEntry(window.scrollY);
     if (!ticking) { ticking = true; requestAnimationFrame(update); }
   }
 
@@ -288,6 +417,10 @@
   if (reduceMotion) { measure(); return; }
 
   window.addEventListener('scroll', onScroll, { passive: true });
+  window.addEventListener('touchstart', onTouchStart, { passive: true });
+  window.addEventListener('touchmove', onTouchMove, { passive: false });
+  window.addEventListener('touchend', onTouchEnd, { passive: true });
+  window.addEventListener('touchcancel', onTouchEnd, { passive: true });
   /* A phone's address bar resizes the viewport by 50-100px as it hides and
      shows; re-centring a held pin then would make it jump mid-scroll. */
   var lastW = window.innerWidth, lastH = window.innerHeight;
