@@ -80,31 +80,6 @@ section h2.section-title {
   z-index: 1;
 }
 
-/* Section numbers (injected via JS) */
-.section-number {
-  position: absolute;
-  font-family: 'Libre Franklin', sans-serif;
-  font-size: 13px;
-  font-weight: 500;
-  letter-spacing: 0.16em;
-  color: rgba(129, 131, 134, 0.5);
-  top: -32px;
-  left: 0;
-  line-height: 1;
-}
-/* The eyebrow is drawn at 0.72 opacity; this keeps the number at the same
-   visible strength it had outside it (0.69 x 0.72 = 0.5). */
-.section-eyebrow > .section-number { color: rgba(129, 131, 134, 0.69); }
-/* Stacked story with the photograph directly above the eyebrow: 32px up is
-   the photograph, so the number takes its own line above the eyebrow. */
-@media (max-width: 1024px) {
-  .story-media + .story-text .section-number {
-    position: static;
-    display: block;
-    margin-bottom: 10px;
-  }
-}
-
 /* ─────────────────────────────────────────────────────────────
    MOVE 4: WARM BANDS — Section Background Rhythm
    ───────────────────────────────────────────────────────────── */
@@ -270,11 +245,6 @@ html {
 
   section h2.section-title {
     margin-bottom: 40px;
-  }
-
-  .section-number {
-    font-size: 12px;
-    top: -28px;
   }
 
   /* Disable parallax on mobile */

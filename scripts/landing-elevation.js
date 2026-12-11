@@ -60,27 +60,7 @@
       newsletterSection.insertBefore(ghost2, newsletterSection.firstChild);
     }
 
-    // Section numbers — inject "01", "02", "03" beside major sections
-    const sections = document.querySelectorAll('section.section-pad');
-    sections.forEach((section, idx) => {
-      if (idx === 0) return; // Skip hero
-      if (!section.querySelector('h2.section-title')) return; // Skip sections without title
-
-      const num = String(idx).padStart(2, '0');
-      const label = document.createElement('span');
-      label.className = 'section-number';
-      label.setAttribute('aria-hidden', 'true');
-      label.textContent = num;
-
-      // Inside the eyebrow itself, so the number always shares its left edge.
-      // Anchored to the eyebrow's parent it ignored that parent's padding and
-      // sat against the screen edge wherever the parent was .container-main.
-      const eyebrow = section.querySelector('.section-eyebrow') || section.querySelector('h2.section-title');
-      if (eyebrow && !eyebrow.querySelector('.section-number')) {
-        if (getComputedStyle(eyebrow).position === 'static') eyebrow.style.position = 'relative';
-        eyebrow.insertBefore(label, eyebrow.firstChild);
-      }
-    });
+    // Section numbers ("01", "02"…) removed 2026-12-11 at the owner's request.
   }
 
   // ─────────────────────────────────────────────────────────────
